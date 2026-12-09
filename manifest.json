@@ -4,7 +4,7 @@
   "description": "Translate, practice, compose, and play quests in Morse code and Braille.",
   "start_url": "./",
   "scope": "./",
-  "display": "standalone",
+  "display": "fullscreen",
   "orientation": "portrait-primary",
   "background_color": "#0d0b09",
   "theme_color": "#ffb21f",
