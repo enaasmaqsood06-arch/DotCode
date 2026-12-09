@@ -1,0 +1,1170 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0d0b09">
+<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Dotcode</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;500;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+Symbols+2&display=swap">
+<style>
+/* Layout: one app shell, a mode switch in the header re-skins everything. Morse = amber telegraph lamp. Braille = cool mint raised dots. Each mode has its own tabs and state. */
+:root{
+  --font-display:'Unbounded',system-ui,sans-serif;
+  --font-body:'Manrope',system-ui,sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+  --font-braille:'Noto Sans Symbols 2','Segoe UI Symbol',sans-serif;
+  --bg-m:#0d0b09; --bg-b:#06141a;
+  --panel-m:#171310; --panel-b:#0c1e26;
+  --raise-m:#201a15; --raise-b:#12303a;
+  --fg:#f3ede4; --muted:#a39a8d; --line:rgba(255,255,255,.10);
+  --acc-m:#ffb21f; --acc-b:#4fe3c8;
+  --on-acc:#1a1204;
+  --good:#5ee08a; --bad:#ff6b5e;
+  --glow:.55;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){
+  --bg-m:#f0ebe1; --bg-b:#e5f0f1; --panel-m:#fbf8f2; --panel-b:#f6fbfb;
+  --raise-m:#e8e1d3; --raise-b:#d7e8ea;
+  --fg:#1d1a16; --muted:#675f54; --line:rgba(0,0,0,.13);
+  --acc-m:#b45309; --acc-b:#0f766e; --on-acc:#fff; --good:#15803d; --bad:#c2410c; --glow:.25; color-scheme:light}}
+:root[data-theme="light"]{
+  --bg-m:#f0ebe1; --bg-b:#e5f0f1; --panel-m:#fbf8f2; --panel-b:#f6fbfb;
+  --raise-m:#e8e1d3; --raise-b:#d7e8ea;
+  --fg:#1d1a16; --muted:#675f54; --line:rgba(0,0,0,.13);
+  --acc-m:#b45309; --acc-b:#0f766e; --on-acc:#fff; --good:#15803d; --bad:#c2410c; --glow:.25; color-scheme:light}
+:root[data-theme="dark"]{
+  --bg-m:#0d0b09; --bg-b:#06141a; --panel-m:#171310; --panel-b:#0c1e26;
+  --raise-m:#201a15; --raise-b:#12303a;
+  --fg:#f3ede4; --muted:#a39a8d; --line:rgba(255,255,255,.10);
+  --acc-m:#ffb21f; --acc-b:#4fe3c8; --on-acc:#1a1204; --good:#5ee08a; --bad:#ff6b5e; --glow:.55; color-scheme:dark}
+
+body{--bg:var(--bg-m);--panel:var(--panel-m);--raise:var(--raise-m);--acc:var(--acc-m);
+  background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:15px;line-height:1.55;
+  min-height:100vh;transition:background .5s,color .3s;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px 60px}
+body[data-mode="braille"]{--bg:var(--bg-b);--panel:var(--panel-b);--raise:var(--raise-b);--acc:var(--acc-b)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(900px 500px at 85% -10%,color-mix(in srgb,var(--acc) calc(var(--glow)*30%),transparent),transparent 70%),
+             radial-gradient(700px 480px at -10% 105%,color-mix(in srgb,var(--acc) calc(var(--glow)*18%),transparent),transparent 70%)}
+*{box-sizing:border-box}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+
+/* header */
+.top{display:flex;align-items:center;gap:14px;justify-content:space-between;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;font-family:var(--font-display);font-weight:700;font-size:19px;letter-spacing:.02em}
+.mark{width:34px;height:34px;border-radius:10px;background:var(--acc);display:grid;place-items:center;transition:background .4s}
+.mark svg{width:22px;height:22px;fill:var(--on-acc)}
+.mark .mk-b{display:none}
+body[data-mode="braille"] .mark .mk-m{display:none}
+body[data-mode="braille"] .mark .mk-b{display:block}
+.switch{position:relative;display:grid;grid-template-columns:1fr 1fr;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px;min-width:250px}
+.switch button{position:relative;z-index:1;background:none;border:0;padding:9px 18px;border-radius:999px;font-weight:700;letter-spacing:.04em;color:var(--muted);transition:color .3s}
+.switch button[aria-selected="true"]{color:var(--on-acc)}
+.switch .thumb{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:var(--acc);transition:transform .45s cubic-bezier(.3,.8,.2,1),background .4s}
+body[data-mode="braille"] .switch .thumb{transform:translateX(100%)}
+.icon-btn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center}
+.icon-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8}
+
+/* intro */
+.intro{display:flex;flex-wrap:wrap;gap:18px 40px;align-items:end;justify-content:space-between}
+h1{font-family:var(--font-display);font-weight:700;font-size:clamp(28px,5.4vw,52px);line-height:1.08;margin:0;letter-spacing:-.01em;text-wrap:balance;max-width:16ch}
+h1 em{font-style:normal;color:var(--acc)}
+.fact{max-width:38ch;color:var(--muted);font-size:14px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.fact button{background:none;border:0;padding:0;color:var(--acc);font-weight:700;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+
+/* tabs */
+.view{display:flex;flex-direction:column;gap:20px;animation:rise .5s cubic-bezier(.2,.7,.2,1)}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;border-bottom:1px solid var(--line)}
+.tabs button{background:none;border:0;padding:10px 16px;font-weight:700;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tabs button[aria-selected="true"]{color:var(--fg);border-color:var(--acc)}
+.tabpanel{display:flex;flex-direction:column;gap:18px}
+
+/* surfaces */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px;min-width:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}}
+.field{display:flex;flex-direction:column;gap:8px;min-width:0}
+.lab{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px}
+textarea,input[type=text],select{width:100%;background:var(--raise);border:1px solid var(--line);border-radius:14px;padding:14px 16px;resize:vertical;min-height:52px}
+textarea{min-height:130px;line-height:1.6}
+.mono{font-family:var(--font-mono);font-size:15px;letter-spacing:.06em}
+.braille-font{font-family:var(--font-braille);font-size:24px;letter-spacing:.12em;line-height:1.7}
+textarea:focus,input:focus,select:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--raise);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:500;transition:border-color .2s,transform .2s}
+.chip:hover{border-color:var(--acc);transform:translateY(-1px)}
+.chip[aria-pressed="true"]{background:var(--acc);color:var(--on-acc);border-color:var(--acc)}
+.btn{background:var(--raise);border:1px solid var(--line);border-radius:12px;padding:10px 16px;font-weight:700;display:inline-flex;gap:8px;align-items:center;transition:transform .15s,border-color .2s}
+.btn:hover{border-color:var(--acc)}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--acc);color:var(--on-acc);border-color:var(--acc)}
+.btn svg{width:16px;height:16px;fill:currentColor}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px 22px}
+.slider{display:flex;flex-direction:column;gap:4px}
+.slider .lab b{color:var(--fg);font-family:var(--font-mono);font-size:12px;letter-spacing:0}
+input[type=range]{width:100%;accent-color:var(--acc);height:24px}
+.stats{display:flex;gap:22px;flex-wrap:wrap;color:var(--muted);font-size:13px;font-family:var(--font-mono)}
+.stats b{color:var(--fg);font-weight:600}
+
+/* morse deck */
+.deck{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center}
+@media(max-width:560px){.deck{grid-template-columns:1fr}}
+.lamp-wrap{display:flex;align-items:center;gap:16px}
+.lamp{width:74px;height:74px;border-radius:50%;background:var(--raise);border:1px solid var(--line);transition:box-shadow .04s,background .04s;flex:none}
+.lamp.on{background:radial-gradient(circle at 40% 35%,#fff 0,var(--acc) 45%);box-shadow:0 0 36px 10px color-mix(in srgb,var(--acc) 65%,transparent),0 0 90px 30px color-mix(in srgb,var(--acc) 30%,transparent);border-color:var(--acc)}
+.now{font-family:var(--font-display);font-size:44px;font-weight:700;min-width:1.4ch;color:var(--acc);height:60px;display:flex;align-items:center}
+.strip{width:100%;height:64px;display:block;border-radius:12px;background:var(--raise);border:1px solid var(--line)}
+.glyph{display:inline-flex;gap:4px;align-items:center;height:12px}
+.glyph i{display:block;background:var(--acc);height:8px;border-radius:99px}
+.glyph .d{width:8px}.glyph .D{width:24px}
+
+/* key */
+.keystage{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:24px;align-items:center}
+@media(max-width:680px){.keystage{grid-template-columns:1fr;justify-items:center}.keystage>*{width:100%}}
+.key{width:min(230px,100%);aspect-ratio:1;border-radius:50%;margin:0 auto;border:0;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--acc) 60%,#fff),var(--acc) 55%,color-mix(in srgb,var(--acc) 55%,#000));
+  color:var(--on-acc);font-family:var(--font-display);font-weight:700;font-size:20px;letter-spacing:.1em;box-shadow:0 14px 0 color-mix(in srgb,var(--acc) 40%,#000),0 24px 40px rgba(0,0,0,.35);
+  transform:translateY(0);transition:transform .06s,box-shadow .06s;touch-action:none;user-select:none;-webkit-user-select:none}
+.key.on{transform:translateY(10px);box-shadow:0 4px 0 color-mix(in srgb,var(--acc) 40%,#000),0 8px 18px rgba(0,0,0,.35),0 0 60px color-mix(in srgb,var(--acc) 50%,transparent)}
+.readout{font-family:var(--font-mono);font-size:22px;min-height:34px;letter-spacing:.15em;color:var(--acc)}
+.bigtext{font-family:var(--font-display);font-size:clamp(22px,4vw,34px);min-height:1.4em;word-break:break-word;margin:0}
+.tiny{font-size:12px;color:var(--muted)}
+kbd{font-family:var(--font-mono);font-size:12px;background:var(--raise);border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 7px}
+
+/* trainer / practice */
+.stage{display:flex;flex-direction:column;align-items:center;gap:18px;padding:12px 0;text-align:center}
+.stage .big{font-family:var(--font-display);font-size:clamp(54px,12vw,96px);font-weight:700;color:var(--acc);line-height:1;min-height:1.1em;display:flex;align-items:center;gap:12px}
+.score{display:flex;gap:26px;flex-wrap:wrap;justify-content:center}
+.score div{display:flex;flex-direction:column;align-items:center}
+.score b{font-family:var(--font-display);font-size:24px}
+.score span{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.fb{min-height:26px;font-weight:700}
+.fb.ok{color:var(--good)}.fb.no{color:var(--bad)}
+.answer{max-width:320px;text-align:center;font-family:var(--font-mono);font-size:22px;letter-spacing:.2em;text-transform:uppercase}
+.choices{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:100%;max-width:520px}
+.choices button{background:var(--raise);border:1px solid var(--line);border-radius:14px;padding:16px 0;font-family:var(--font-display);font-size:22px;font-weight:700;transition:transform .15s,border-color .2s,background .2s}
+.choices button:hover{border-color:var(--acc)}
+.choices button.right{background:var(--good);color:#06130a;border-color:var(--good)}
+.choices button.wrong{background:var(--bad);color:#190603;border-color:var(--bad)}
+
+/* chart cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+.card{background:var(--raise);border:1px solid var(--line);border-radius:16px;padding:14px 8px 12px;display:flex;flex-direction:column;align-items:center;gap:10px;transition:transform .2s,border-color .2s;min-width:0}
+.card:hover{transform:translateY(-3px);border-color:var(--acc)}
+.card b{font-family:var(--font-display);font-size:24px;line-height:1}
+.card .code{font-family:var(--font-mono);font-size:11px;color:var(--muted)}
+.card.sel{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,var(--raise))}
+
+/* braille cells */
+.cell{display:inline-flex;flex-direction:column;align-items:center;gap:6px}
+.cell .dots{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--gap,6px)}
+.cell .dot{width:var(--d,14px);height:var(--d,14px);border-radius:50%;display:grid;place-items:center;font-size:calc(var(--d,14px)*.55);font-style:normal;font-family:var(--font-mono);font-weight:600;color:transparent;
+  background:color-mix(in srgb,var(--fg) 9%,transparent);box-shadow:inset 0 1px 2px rgba(0,0,0,.35);transition:background .2s,box-shadow .2s,transform .2s}
+.cell .dot.on{background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--acc) 40%,#fff),var(--acc) 60%,color-mix(in srgb,var(--acc) 55%,#000));
+  box-shadow:0 2px 3px rgba(0,0,0,.45),0 0 10px color-mix(in srgb,var(--acc) 40%,transparent)}
+.nums .cell .dot{color:color-mix(in srgb,var(--fg) 45%,transparent)}
+.nums .cell .dot.on{color:var(--on-acc)}
+.cell>b{font-family:var(--font-mono);font-weight:600;font-size:12px;color:var(--muted);min-height:1.3em}
+.ribbon{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-start;max-height:420px;overflow:auto;padding:4px}
+.ribbon .br{flex-basis:100%;height:0}
+.ribbon .cell.sp{width:14px}
+.ribbon .cell:hover .dot.on{transform:scale(1.15)}
+.ribbon.empty::after{content:"Your dots will appear here.";color:var(--muted)}
+.cellbig{--d:44px;--gap:16px}
+.pads{display:grid;grid-template-columns:repeat(2,auto);gap:16px;justify-content:center;padding:22px;background:var(--raise);border-radius:24px;border:1px solid var(--line)}
+.pad{width:76px;height:76px;border-radius:50%;border:1px solid var(--line);background:color-mix(in srgb,var(--fg) 7%,transparent);font-family:var(--font-mono);font-weight:600;color:var(--muted);transition:background .15s,transform .15s,box-shadow .15s}
+.pad.on{background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--acc) 40%,#fff),var(--acc) 60%,color-mix(in srgb,var(--acc) 55%,#000));color:var(--on-acc);transform:scale(1.04);box-shadow:0 0 28px color-mix(in srgb,var(--acc) 50%,transparent)}
+.composer{display:grid;grid-template-columns:auto 1fr;gap:24px;align-items:center}
+@media(max-width:620px){.composer{grid-template-columns:1fr;justify-items:center}.composer>*{width:100%}.pads{width:fit-content;margin:0 auto}}
+.glyphbig{font-family:var(--font-braille);font-size:64px;line-height:1;color:var(--acc)}
+.keymap{display:flex;gap:6px;flex-wrap:wrap}
+.detail{display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--fg);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:700;font-size:13px;opacity:0;pointer-events:none;transition:.3s;z-index:20}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.foot{color:var(--muted);font-size:12px;text-align:center}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* quests */
+.xpchip{display:flex;flex-direction:column;gap:5px;min-width:112px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px 12px;text-align:left}
+.xpchip b{font-family:var(--font-display);font-size:12px;letter-spacing:.04em;display:flex;justify-content:space-between;gap:10px}
+.xpchip b span{color:var(--muted);font-family:var(--font-mono);font-weight:600;font-size:11px}
+.bar{height:6px;border-radius:99px;background:color-mix(in srgb,var(--fg) 10%,transparent);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc);border-radius:99px;transition:width .5s cubic-bezier(.3,.8,.2,1)}
+.prof{display:grid;grid-template-columns:auto 1fr auto;gap:8px 22px;align-items:center}
+@media(max-width:620px){.prof{grid-template-columns:1fr}}
+.lvl{font-family:var(--font-display);font-size:48px;font-weight:700;color:var(--acc);line-height:1}
+.lvl small{display:block;font-size:11px;letter-spacing:.14em;color:var(--muted);font-family:var(--font-body);text-transform:uppercase;font-weight:700;margin-bottom:6px}
+.rank{font-family:var(--font-display);font-size:20px;font-weight:700}
+.pstats{display:flex;gap:22px;flex-wrap:wrap}
+.pstats div{display:flex;flex-direction:column}
+.pstats b{font-family:var(--font-display);font-size:20px}
+.pstats span{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.grid2q{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:820px){.grid2q{grid-template-columns:1fr}}
+.qshow{display:flex;flex-wrap:wrap;gap:18px 30px;align-items:center;padding:18px;background:var(--raise);border-radius:16px;border:1px solid var(--line);min-height:70px;margin:12px 0;justify-content:center}
+.qshow:empty{display:none}
+.qword{display:inline-flex;gap:14px;align-items:center;flex-wrap:wrap}
+.qgap{width:8px}
+.xl .glyph{height:14px;gap:8px}.xl .glyph i{height:14px}.xl .glyph .d{width:14px}.xl .glyph .D{width:42px}
+.hunt{display:flex;gap:16px;justify-content:space-between;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.hunt:first-child{border-top:0;padding-top:0}
+.hunt p{margin:4px 0 8px}
+.pips{display:flex;gap:6px}
+.pips i{width:22px;height:6px;border-radius:99px;background:color-mix(in srgb,var(--fg) 14%,transparent)}
+.pips i.ok{background:var(--acc)}
+.hq{font-weight:700;font-size:17px;margin:0;max-width:60ch}
+.stagebox{display:flex;flex-direction:column;gap:10px}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.badge{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:14px;border:1px solid var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--raise));min-width:0}
+.badge b{font-size:14px}.badge span{font-size:12px;color:var(--muted)}
+.badge.locked{border-color:var(--line);background:var(--raise);opacity:.55}
+.badge.locked{border-style:dashed}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.shake{animation:shake .25s;border-color:var(--bad)!important}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">
+        <svg class="mk-m" viewBox="0 0 24 24"><circle cx="4" cy="12" r="2.6"/><rect x="9" y="9.4" width="11" height="5.2" rx="2.6"/></svg>
+        <svg class="mk-b" viewBox="0 0 24 24"><circle cx="7" cy="5" r="3"/><circle cx="17" cy="5" r="3"/><circle cx="7" cy="12" r="3"/><circle cx="17" cy="19" r="3"/></svg>
+      </span>
+      Dotcode
+    </div>
+    <div class="switch" role="tablist" aria-label="Choose a code">
+      <span class="thumb"></span>
+      <button role="tab" id="sw-morse" data-mode="morse" aria-selected="true">Morse</button>
+      <button role="tab" id="sw-braille" data-mode="braille" aria-selected="false">Braille</button>
+    </div>
+    <button class="xpchip" id="xpChip" aria-label="Open your quests"><b><em style="font-style:normal" id="xpLvl">Lv 1</em><span id="xpNum">0 XP</span></b><div class="bar"><i id="xpBar"></i></div></button>
+    <button class="btn" id="syncBtn" style="padding:8px 12px;font-size:12px">Sign in to sync</button>
+    <button class="icon-btn" id="themeBtn" aria-label="Switch light or dark theme" title="Light / dark">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M5 5l1.8 1.8M17.2 17.2L19 19M19 5l-1.8 1.8M6.8 17.2L5 19"/></svg>
+    </button>
+  </header>
+
+  <!-- ================= MORSE ================= -->
+  <section id="view-morse" class="view">
+    <div class="intro">
+      <h1>Say it in <em>dots</em> and dashes.</h1>
+      <div class="fact"><span id="mFact"></span><button id="mFactBtn">Another fact</button></div>
+    </div>
+    <div class="tabs" role="tablist" data-scope="morse">
+      <button role="tab" data-tab="m-translate" aria-selected="true">Translate</button>
+      <button role="tab" data-tab="m-key" aria-selected="false">Telegraph key</button>
+      <button role="tab" data-tab="m-train" aria-selected="false">Trainer</button>
+      <button role="tab" data-tab="m-chart" aria-selected="false">Chart</button>
+      <button role="tab" data-tab="m-quest" aria-selected="false">Quests</button>
+    </div>
+
+    <div class="tabpanel" id="m-translate">
+      <div class="panel">
+        <div class="grid2">
+          <label class="field"><span class="lab">Text <span id="mSkipped"></span></span>
+            <textarea id="mText" spellcheck="false" placeholder="Type a message. Prosigns work too: &lt;SOS&gt; &lt;SK&gt;">HELLO WORLD</textarea></label>
+          <label class="field"><span class="lab">Morse <span>type or paste code to decode</span></span>
+            <textarea id="mCode" class="mono" spellcheck="false"></textarea></label>
+        </div>
+        <div class="row" style="margin-top:14px">
+          <span class="tiny">Try:</span>
+          <div class="chips" id="mPresets"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="deck">
+          <div class="lamp-wrap"><div class="lamp" id="mLamp"></div><div class="now" id="mNow" aria-live="off"></div></div>
+          <canvas class="strip" id="mStrip" aria-label="Signal timing strip"></canvas>
+        </div>
+        <div class="row" style="margin:16px 0">
+          <button class="btn primary" id="mPlay"><svg viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg><span>Play</span></button>
+          <button class="btn" id="mStop">Stop</button>
+          <button class="btn" id="mCopyText">Copy text</button>
+          <button class="btn" id="mCopyCode">Copy Morse</button>
+          <button class="btn" id="mClear">Clear</button>
+        </div>
+        <div class="sliders">
+          <div class="slider"><span class="lab">Speed <b id="vWpm">18 WPM</b></span><input type="range" id="sWpm" min="5" max="40" value="18" aria-label="Speed in words per minute"></div>
+          <div class="slider"><span class="lab">Farnsworth gaps <b id="vFw">18 WPM</b></span><input type="range" id="sFw" min="4" max="40" value="18" aria-label="Farnsworth overall speed"></div>
+          <div class="slider"><span class="lab">Pitch <b id="vPitch">620 Hz</b></span><input type="range" id="sPitch" min="300" max="1000" step="10" value="620" aria-label="Tone pitch"></div>
+          <div class="slider"><span class="lab">Volume <b id="vVol">60%</b></span><input type="range" id="sVol" min="0" max="100" value="60" aria-label="Volume"></div>
+          <div class="slider"><span class="lab">Symbols</span>
+            <select id="mSym" aria-label="Symbol style"><option value="std">. and -</option><option value="dots">• and —</option><option value="bin">0 and 1</option></select></div>
+        </div>
+        <div class="stats" style="margin-top:16px"><span>Characters <b id="stChars">0</b></span><span>Signals <b id="stSig">0</b></span><span>Duration <b id="stDur">0.0s</b></span></div>
+      </div>
+    </div>
+
+    <div class="tabpanel" id="m-key" hidden>
+      <div class="panel">
+        <div class="keystage">
+          <button class="key" id="mKey" aria-label="Telegraph key. Press and hold, or use the space bar">TAP</button>
+          <div style="display:flex;flex-direction:column;gap:14px;min-width:0">
+            <div class="lab">Current letter</div>
+            <div class="readout" id="kBuf">&nbsp;</div>
+            <div class="lab">You sent</div>
+            <p class="bigtext" id="kText"></p>
+            <div class="mono tiny" id="kCode" style="word-break:break-word"></div>
+            <div class="row">
+              <button class="btn" id="kBack">Backspace</button>
+              <button class="btn" id="kClear">Clear</button>
+              <button class="btn" id="kCopy">Copy text</button>
+            </div>
+          </div>
+        </div>
+        <div class="sliders" style="margin-top:20px">
+          <div class="slider"><span class="lab">Your speed <b id="vKWpm">12 WPM</b></span><input type="range" id="kWpm" min="5" max="30" value="12" aria-label="Your sending speed"></div>
+        </div>
+        <p class="tiny">Hold the button or space bar. A press shorter than two units is a dot, longer is a dash. Pause for three units to finish a letter and seven for a word. Set your speed to match your rhythm.</p>
+      </div>
+    </div>
+
+    <div class="tabpanel" id="m-train" hidden>
+      <div class="panel">
+        <div class="row" style="justify-content:space-between">
+          <div class="row" id="tMode">
+            <button class="chip" data-v="hear" aria-pressed="true">Listen and type</button>
+            <button class="chip" data-v="see" aria-pressed="false">See the code, type the letter</button>
+          </div>
+        </div>
+        <div class="sliders" style="margin:16px 0 6px">
+          <div class="slider"><span class="lab">Koch level <b id="vLvl">2 characters</b></span><input type="range" id="tLvl" min="2" max="44" value="2" aria-label="Number of characters"></div>
+          <div class="slider"><span class="lab">Group size <b id="vGrp">1</b></span><input type="range" id="tGrp" min="1" max="5" value="1" aria-label="Characters per group"></div>
+        </div>
+        <div class="tiny">Characters in play: <span class="mono" id="tPool"></span></div>
+        <div class="stage">
+          <div class="big" id="tBig" aria-live="polite">?</div>
+          <div class="fb" id="tFb" aria-live="polite"></div>
+          <form id="tForm" class="row" style="justify-content:center">
+            <input type="text" id="tIn" class="answer" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Your answer" placeholder="type here">
+            <button class="btn primary" type="submit">Check</button>
+            <button class="btn" type="button" id="tReplay">Replay</button>
+          </form>
+          <div class="score">
+            <div><b id="tStreak">0</b><span>Streak</span></div>
+            <div><b id="tBest">0</b><span>Best</span></div>
+            <div><b id="tAcc">0%</b><span>Accuracy</span></div>
+          </div>
+        </div>
+        <p class="tiny">Koch method: start with two characters at full speed, add one more each time you hit about 90 percent. The order is K M R S U A P T L O W I . N J E F 0 Y V , G 5 / Q 9 Z H 3 8 B ? 4 2 7 C 1 D 6 X.</p>
+      </div>
+    </div>
+
+    <div class="tabpanel" id="m-chart" hidden>
+      <div class="panel">
+        <div class="row" style="margin-bottom:16px" id="cFilter">
+          <button class="chip" data-v="all" aria-pressed="true">All</button>
+          <button class="chip" data-v="letters" aria-pressed="false">Letters</button>
+          <button class="chip" data-v="numbers" aria-pressed="false">Numbers</button>
+          <button class="chip" data-v="punct" aria-pressed="false">Punctuation</button>
+          <button class="chip" data-v="pro" aria-pressed="false">Prosigns</button>
+          <span class="tiny">Tap a card to hear it.</span>
+        </div>
+        <div class="cards" id="mCards"></div>
+      </div>
+    </div>
+    <div class="tabpanel" id="m-quest" hidden></div>
+  </section>
+
+  <!-- ================= BRAILLE ================= -->
+  <section id="view-braille" class="view" hidden>
+    <div class="intro">
+      <h1>Read with your <em>fingertips</em>.</h1>
+      <div class="fact"><span id="bFact"></span><button id="bFactBtn">Another fact</button></div>
+    </div>
+    <div class="tabs" role="tablist" data-scope="braille">
+      <button role="tab" data-tab="b-translate" aria-selected="true">Translate</button>
+      <button role="tab" data-tab="b-compose" aria-selected="false">Compose</button>
+      <button role="tab" data-tab="b-practice" aria-selected="false">Practice</button>
+      <button role="tab" data-tab="b-chart" aria-selected="false">Chart</button>
+      <button role="tab" data-tab="b-quest" aria-selected="false">Quests</button>
+    </div>
+
+    <div class="tabpanel" id="b-translate">
+      <div class="panel">
+        <div class="grid2">
+          <label class="field"><span class="lab">Text</span>
+            <textarea id="bText" spellcheck="false" placeholder="Type a message">Hello World 2026</textarea></label>
+          <label class="field"><span class="lab">Braille <span>type or paste to decode</span></span>
+            <textarea id="bCode" class="braille-font" spellcheck="false"></textarea></label>
+        </div>
+        <div class="row" style="margin-top:14px">
+          <span class="tiny">Try:</span><div class="chips" id="bPresets"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="row" style="justify-content:space-between;margin-bottom:14px">
+          <div class="lab">Dot view</div>
+          <div class="row">
+            <button class="chip" id="bNums" aria-pressed="false">Dot numbers</button>
+            <button class="chip" id="bMirror" aria-pressed="false" title="How it is punched with a slate and stylus: right to left, mirrored">Slate and stylus view</button>
+            <select id="bSize" aria-label="Dot size" style="width:auto;min-height:0;padding:6px 12px;border-radius:999px"><option value="12">Small</option><option value="16" selected>Medium</option><option value="22">Large</option></select>
+          </div>
+        </div>
+        <div class="ribbon empty" id="bRibbon"></div>
+        <div class="row" style="margin-top:16px">
+          <button class="btn" id="bCopyText">Copy text</button>
+          <button class="btn" id="bCopyCode">Copy braille</button>
+          <button class="btn" id="bClear">Clear</button>
+        </div>
+        <div class="stats" style="margin-top:14px"><span>Cells <b id="bStCells">0</b></span><span>Dots raised <b id="bStDots">0</b></span></div>
+      </div>
+    </div>
+
+    <div class="tabpanel" id="b-compose" hidden>
+      <div class="panel">
+        <div class="composer">
+          <div style="display:flex;flex-direction:column;gap:14px;align-items:center">
+            <div class="pads" id="pads">
+              <button class="pad" data-n="1" aria-pressed="false" aria-label="Dot 1">1</button>
+              <button class="pad" data-n="4" aria-pressed="false" aria-label="Dot 4">4</button>
+              <button class="pad" data-n="2" aria-pressed="false" aria-label="Dot 2">2</button>
+              <button class="pad" data-n="5" aria-pressed="false" aria-label="Dot 5">5</button>
+              <button class="pad" data-n="3" aria-pressed="false" aria-label="Dot 3">3</button>
+              <button class="pad" data-n="6" aria-pressed="false" aria-label="Dot 6">6</button>
+            </div>
+            <div class="row" style="justify-content:center">
+              <button class="btn primary" id="cAdd">Add cell</button>
+              <button class="btn" id="cSpace">Space</button>
+              <button class="btn" id="cBack">Backspace</button>
+              <button class="btn" id="cReset">Reset dots</button>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:14px;min-width:0">
+            <div class="row" style="gap:22px">
+              <div class="glyphbig" id="cGlyph">⠀</div>
+              <div><div class="lab">Dots</div><div class="mono" id="cDots">none</div><div class="lab" style="margin-top:8px">Reads as</div><div class="mono" id="cRead" style="font-size:22px;color:var(--acc)">·</div></div>
+            </div>
+            <div class="lab">Your line</div>
+            <div class="braille-font" id="cBuf" style="word-break:break-all;min-height:48px">⠀</div>
+            <div class="bigtext" id="cText" style="font-size:22px"></div>
+            <div class="row">
+              <button class="btn" id="cSend">Open in Translate</button>
+              <button class="btn" id="cCopy">Copy braille</button>
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:22px;display:flex;flex-direction:column;gap:8px">
+          <div class="lab">Type like a Perkins brailler</div>
+          <div class="keymap"><kbd>F</kbd> dot 1 <kbd>D</kbd> dot 2 <kbd>S</kbd> dot 3 <kbd>J</kbd> dot 4 <kbd>K</kbd> dot 5 <kbd>L</kbd> dot 6 <kbd>Space</kbd> blank cell <kbd>Backspace</kbd> delete</div>
+          <p class="tiny">Press the keys of one cell together, then let go. The cell is added when every key is up.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="tabpanel" id="b-practice" hidden>
+      <div class="panel">
+        <div class="row" style="justify-content:space-between">
+          <div class="row" id="pMode">
+            <button class="chip" data-v="read" aria-pressed="true">Read the cell</button>
+            <button class="chip" data-v="write" aria-pressed="false">Raise the dots</button>
+          </div>
+          <select id="pPool" aria-label="Characters to practise" style="width:auto;min-height:0;padding:8px 14px;border-radius:999px">
+            <option value="aj">a to j</option><option value="at">a to t</option><option value="az" selected>a to z</option><option value="pu">Punctuation</option>
+          </select>
+        </div>
+        <div class="stage">
+          <div id="pPrompt" class="big"></div>
+          <div class="choices" id="pChoices"></div>
+          <div id="pWrite" hidden style="display:flex;flex-direction:column;align-items:center;gap:14px">
+            <div class="pads" id="pPads">
+              <button class="pad" data-n="1" aria-pressed="false" aria-label="Dot 1">1</button>
+              <button class="pad" data-n="4" aria-pressed="false" aria-label="Dot 4">4</button>
+              <button class="pad" data-n="2" aria-pressed="false" aria-label="Dot 2">2</button>
+              <button class="pad" data-n="5" aria-pressed="false" aria-label="Dot 5">5</button>
+              <button class="pad" data-n="3" aria-pressed="false" aria-label="Dot 3">3</button>
+              <button class="pad" data-n="6" aria-pressed="false" aria-label="Dot 6">6</button>
+            </div>
+            <button class="btn primary" id="pCheck">Check</button>
+          </div>
+          <div class="fb" id="pFb" aria-live="polite"></div>
+          <div class="score">
+            <div><b id="pStreak">0</b><span>Streak</span></div>
+            <div><b id="pBest">0</b><span>Best</span></div>
+            <div><b id="pAcc">0%</b><span>Accuracy</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tabpanel" id="b-chart" hidden>
+      <div class="panel">
+        <div class="detail" id="bDetail"></div>
+      </div>
+      <div class="panel">
+        <div class="lab" style="margin-bottom:12px">Letters, in the three rows Louis Braille designed</div>
+        <div class="cards" id="bCards"></div>
+        <p class="tiny" style="margin-top:14px">Row one, a to j, uses only dots 1, 2, 4 and 5. Row two, k to t, repeats row one with dot 3 added. Row three, u to z, adds dots 3 and 6. The digits 1 to 9 and 0 reuse a to j after the number sign, dots 3456.</p>
+      </div>
+      <div class="panel">
+        <div class="lab" style="margin-bottom:12px">Signs and punctuation</div>
+        <div class="cards" id="bCards2"></div>
+      </div>
+    </div>
+    <div class="tabpanel" id="b-quest" hidden></div>
+  </section>
+
+  <p class="foot">Dotcode runs entirely in your browser. Nothing you type leaves this page.</p>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let toastT;function toast(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),ms||1600)}
+async function copy(t){if(!t){toast('Nothing to copy yet');return}
+  try{await navigator.clipboard.writeText(t);toast('Copied')}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('Copied')}catch(_){toast('Select the text and copy it')}ta.remove()}}
+const isTyping=e=>/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+const visible=id=>{const e=document.getElementById(id);return !!e&&e.offsetParent!==null};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+
+/* ---------- theme, mode, tabs ---------- */
+const root=document.documentElement;
+
+// Update browser and installed-app system bar colour
+function updateSystemThemeColor(){
+  const color = getComputedStyle(document.body).backgroundColor;
+
+  let meta = document.querySelector('meta[name="theme-color"]');
+
+  if (!meta) {
+    meta = document.createElement('meta');
+    meta.name = 'theme-color';
+    document.head.appendChild(meta);
+  }
+
+  meta.setAttribute('content', color);
+}
+const savedTheme=store.get('dotcode-theme','');if(savedTheme)root.setAttribute('data-theme',savedTheme);
+$('#themeBtn').onclick=()=>{const dark=root.getAttribute('data-theme')?root.getAttribute('data-theme')==='dark':!matchMedia('(prefers-color-scheme: light)').matches;
+  const n=dark?'light':'dark';
+root.setAttribute('data-theme',n);
+store.set('dotcode-theme',n);
+updateSystemThemeColor();
+setTimeout(()=>{drawStrip()},50)};
+function setMode(m,fromHash){
+  if(m!=='morse'&&m!=='braille')m='morse';
+  document.body.dataset.mode=m;
+  updateSystemThemeColor();
+  $$('.switch button').forEach(b=>b.setAttribute('aria-selected',b.dataset.mode===m));
+  $('#view-morse').hidden=m!=='morse';$('#view-braille').hidden=m!=='braille';
+  if(m!=='morse'){stopPlay();}
+  store.set('dotcode-mode',m);
+  if(!fromHash&&location.hash!=='#'+m)history.replaceState(null,'','#'+m);
+  updateChip();
+  setTimeout(drawStrip,30);
+}
+updateSystemThemeColor();
+$$('.switch button').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h==='morse'||h==='braille')setMode(h,true)});
+$$('.tabs').forEach(tb=>{tb.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  tb.querySelectorAll('button').forEach(x=>{const on=x===b;x.setAttribute('aria-selected',on);document.getElementById(x.dataset.tab).hidden=!on});
+  setTimeout(drawStrip,30);})});
+
+/* ======================= MORSE ======================= */
+const M={A:'.-',B:'-...',C:'-.-.',D:'-..',E:'.',F:'..-.',G:'--.',H:'....',I:'..',J:'.---',K:'-.-',L:'.-..',M:'--',N:'-.',O:'---',P:'.--.',Q:'--.-',R:'.-.',S:'...',T:'-',U:'..-',V:'...-',W:'.--',X:'-..-',Y:'-.--',Z:'--..',
+ '0':'-----','1':'.----','2':'..---','3':'...--','4':'....-','5':'.....','6':'-....','7':'--...','8':'---..','9':'----.',
+ '.':'.-.-.-',',':'--..--','?':'..--..',"'":'.----.','!':'-.-.--','/':'-..-.','(':'-.--.',')':'-.--.-','&':'.-...',':':'---...',';':'-.-.-.','=':'-...-','+':'.-.-.','-':'-....-','_':'..--.-','"':'.-..-.','$':'...-..-','@':'.--.-.'};
+const PRO={SOS:'...---...',SK:'...-.-',CT:'-.-.-',ERR:'........'};
+const R={};Object.keys(M).forEach(k=>R[M[k]]=k);
+const PROR={};Object.keys(PRO).forEach(k=>PROR[PRO[k]]='<'+k+'>');
+const KOCH='KMRSUAPTLOWI.NJEF0YV,G5/Q9ZH38B?4271C1D6X'.replace('1C1D','CD1D').replace('CD1D','C1D');
+const KOCH_LIST=['K','M','R','S','U','A','P','T','L','O','W','I','.','N','J','E','F','0','Y','V',',','G','5','/','Q','9','Z','H','3','8','B','?','4','2','7','C','1','D','6','X'];
+
+function mEncode(t){let skipped=0;
+  const out=t.toUpperCase().split(/\r?\n/).map(line=>line.trim().split(/\s+/).filter(Boolean).map(word=>{
+    const o=[];for(let i=0;i<word.length;){const m=word.slice(i).match(/^<(SOS|SK|CT|ERR)>/);
+      if(m){o.push(PRO[m[1]]);i+=m[0].length;continue}
+      const c=word[i];if(M[c])o.push(M[c]);else skipped++;i++}
+    return o.join(' ')}).filter(Boolean).join(' / ')).join('\n');
+  return {std:out,skipped}}
+const normCode=s=>s.replace(/[•·●∙]/g,'.').replace(/[−–—‒▬_]/g,'-').replace(/\|/g,'/').replace(/0/g,'.').replace(/1/g,'-');
+function mDecode(c){return c.split('\n').map(line=>line.split(/\s*\/\s*|\s{3,}/).map(w=>w.trim().split(/\s+/).filter(Boolean).map(s=>R[s]||PROR[s]||'?').join('')).join(' ')).join('\n')}
+function symSet(){return $('#mSym').value}
+function toSym(std){const s=symSet();if(s==='std')return std;const a=s==='dots'?['•','—']:['0','1'];return std.replace(/[.-]/g,c=>c==='.'?a[0]:a[1])}
+const S={wpm:18,fw:18,pitch:620,vol:.6};
+function timing(){const u=1.2/S.wpm;let lg=3*u,wg=7*u;const fw=Math.min(S.fw,S.wpm);
+  if(fw<S.wpm){const ta=(60*S.wpm-37.2*fw)/(S.wpm*fw);lg=3*ta/19;wg=7*ta/19}return {u,lg,wg}}
+function buildEvents(code){const t=timing(),ev=[];let at=0;
+  const words=code.split(/\s*\/\s*|\n/).map(w=>w.trim()).filter(Boolean);
+  words.forEach((w,wi)=>{const ls=w.split(/\s+/);
+    ls.forEach((l,li)=>{const ch=R[l]||PROR[l]||'?';
+      [...l].forEach((s,si)=>{const d=s==='.'?t.u:3*t.u;ev.push({t:at,d,ch});at+=d;if(si<l.length-1)at+=t.u});
+      if(li<ls.length-1)at+=t.lg});
+    if(wi<words.length-1)at+=t.wg});
+  return {ev,total:at}}
+
+/* audio */
+let ctx,master,nodes=[],raf=0,playing=null;
+function ac(){if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.connect(ctx.destination)}
+  if(ctx.state==='suspended')ctx.resume();master.gain.value=S.vol;return ctx}
+function tone(start,dur){const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=S.pitch;
+  g.gain.setValueAtTime(0,start);g.gain.linearRampToValueAtTime(1,start+.006);g.gain.setValueAtTime(1,Math.max(start+.006,start+dur-.006));g.gain.linearRampToValueAtTime(0,start+dur);
+  o.connect(g);g.connect(master);o.start(start);o.stop(start+dur+.02);nodes.push(o)}
+function stopPlay(){nodes.forEach(o=>{try{o.stop()}catch(e){}});nodes=[];cancelAnimationFrame(raf);
+  if(playing){const p=playing;playing=null;p.frame&&p.frame(false,'',0);p.end&&p.end()}
+  setPlayUI(false)}
+function play(code,opts){opts=opts||{};stopPlay();const {ev,total}=buildEvents(code);if(!ev.length)return false;
+  const c=ac();const t0=c.currentTime+.08;ev.forEach(e=>tone(t0+e.t,e.d));
+  playing={t0,ev,total,frame:opts.frame,end:opts.end};if(opts.ui)setPlayUI(true);loop();return true}
+function loop(){const p=playing;if(!p)return;const now=ctx.currentTime-p.t0;
+  const cur=p.ev.find(e=>now>=e.t&&now<e.t+e.d);
+  p.frame&&p.frame(!!cur,cur?cur.ch:null,Math.max(0,now)/p.total);
+  if(now>p.total+.2){const pp=playing;playing=null;nodes=[];pp.frame&&pp.frame(false,'',0);pp.end&&pp.end();setPlayUI(false);return}
+  raf=requestAnimationFrame(loop)}
+function setPlayUI(on){const b=$('#mPlay');if(!b)return;b.querySelector('span').textContent=on?'Playing':'Play'}
+
+/* translate tab */
+const mText=$('#mText'),mCode=$('#mCode');
+let curStd='',lastShown='';
+function refresh(std){curStd=std;
+  const {ev,total}=buildEvents(std);
+  $('#stChars').textContent=(std.match(/[^\s\/]+/g)||[]).length;
+  $('#stSig').textContent=ev.length;$('#stDur').textContent=total.toFixed(1)+'s';drawStrip()}
+function fromText(){const r=mEncode(mText.value);mCode.value=toSym(r.std);$('#mSkipped').textContent=r.skipped?r.skipped+' unsupported skipped':'';refresh(r.std)}
+function fromCode(){const std=normCode(mCode.value);mText.value=mDecode(std);$('#mSkipped').textContent='';refresh(std)}
+mText.addEventListener('input',()=>{stopPlay();fromText()});
+mCode.addEventListener('input',()=>{stopPlay();fromCode()});
+[mText,mCode].forEach(t=>t.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();doPlay()}}));
+['SOS','HELLO WORLD','MEET ME AT DAWN','I <3'.replace('<3','LOVE YOU'),'THE QUICK BROWN FOX','WHAT HATH GOD WROUGHT'].forEach(p=>{
+  const b=document.createElement('button');b.className='chip';b.textContent=p;b.onclick=()=>{mText.value=p==='SOS'?'<SOS>':p;stopPlay();fromText();doPlay()};$('#mPresets').appendChild(b)});
+
+const strip=$('#mStrip');
+function cssv(n){return getComputedStyle(document.body).getPropertyValue(n).trim()||'#fa0'}
+function drawStrip(prog){if(!strip||!visible('m-translate'))return;
+  const dpr=Math.min(devicePixelRatio||1,2),w=strip.clientWidth,h=strip.clientHeight;if(!w)return;
+  if(strip.width!==Math.round(w*dpr)){strip.width=Math.round(w*dpr);strip.height=Math.round(h*dpr)}
+  const g=strip.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
+  const {ev,total}=buildEvents(curStd);const acc=cssv('--acc'),mut=cssv('--muted');
+  g.fillStyle=mut;g.globalAlpha=.25;g.fillRect(10,h-14,w-20,1);g.globalAlpha=1;
+  if(!ev.length){g.fillStyle=mut;g.font='13px '+getComputedStyle(document.body).fontFamily;g.fillText('Signal timing appears here',12,h/2+4);return}
+  const sx=(w-20)/total;
+  ev.forEach(e=>{const x=10+e.t*sx,bw=Math.max(1,e.d*sx);g.fillStyle=acc;g.globalAlpha=(prog!=null&&e.t/total<=prog)?1:.55;
+    const r=Math.min(3,bw/2);g.beginPath();g.roundRect?g.roundRect(x,12,bw,h-32,r):g.rect(x,12,bw,h-32);g.fill()});
+  g.globalAlpha=1;
+  if(prog!=null&&prog>0&&prog<1){g.fillStyle=cssv('--fg');g.fillRect(10+prog*(w-20),6,2,h-12)}}
+addEventListener('resize',()=>drawStrip());
+function doPlay(){if(playing){stopPlay();return}
+  const std=normCode(mCode.value);if(!std.trim()){toast('Type a message first');return}
+  stat('m','plays',1);if(std.includes('...---...'))stat('m','sos',1);stat('m','fastWpm',S.wpm,1);play(std,{ui:true,frame:(on,ch,prog)=>{$('#mLamp').classList.toggle('on',on);
+    if(ch&&ch!==lastShown){lastShown=ch;$('#mNow').textContent=ch}drawStrip(prog)},
+    end:()=>{$('#mLamp').classList.remove('on');$('#mNow').textContent='';lastShown='';drawStrip()}})}
+$('#mPlay').onclick=doPlay;$('#mStop').onclick=stopPlay;
+$('#mCopyText').onclick=()=>copy(mText.value);$('#mCopyCode').onclick=()=>copy(mCode.value);
+$('#mClear').onclick=()=>{stopPlay();mText.value='';mCode.value='';refresh('');$('#mSkipped').textContent=''};
+const bindS=(id,key,out,fmt,fn)=>{$(id).addEventListener('input',e=>{S[key]=+e.target.value*(fn?fn:1);$(out).textContent=fmt(+e.target.value);
+  if(key==='wpm'){const f=$('#sFw');if(+f.value>S.wpm){f.value=S.wpm;S.fw=S.wpm;$('#vFw').textContent=S.fw+' WPM'}f.max=S.wpm}
+  if(key==='vol'&&master)master.gain.value=S.vol;refresh(curStd)})};
+bindS('#sWpm','wpm','#vWpm',v=>v+' WPM');bindS('#sFw','fw','#vFw',v=>v+' WPM');bindS('#sPitch','pitch','#vPitch',v=>v+' Hz');
+$('#sVol').addEventListener('input',e=>{S.vol=e.target.value/100;$('#vVol').textContent=e.target.value+'%';if(master)master.gain.value=S.vol});
+$('#mSym').onchange=()=>{mCode.value=toSym(curStd)};
+fromText();
+
+/* telegraph key */
+const K={down:false,t:0,buf:'',text:'',code:[],gap:0,word:0,osc:null,g:null};
+const kU=()=>1200/$('#kWpm').value;
+$('#kWpm').addEventListener('input',e=>$('#vKWpm').textContent=e.target.value+' WPM');
+function kShow(){$('#kBuf').innerHTML=K.buf?K.buf.replace(/\./g,'<span class="glyph"><i class="d"></i></span> ').replace(/-/g,'<span class="glyph"><i class="D"></i></span> '):'&nbsp;';
+  $('#kText').textContent=K.text;$('#kCode').textContent=K.code.join(' ')}
+function kDown(){if(K.down)return;K.down=true;K.t=performance.now();clearTimeout(K.gap);clearTimeout(K.word);
+  const c=ac();K.osc=c.createOscillator();K.g=c.createGain();K.osc.frequency.value=S.pitch;K.g.gain.setValueAtTime(0,c.currentTime);K.g.gain.linearRampToValueAtTime(1,c.currentTime+.006);
+  K.osc.connect(K.g);K.g.connect(master);K.osc.start();$('#mKey').classList.add('on')}
+function kUp(){if(!K.down)return;K.down=false;const d=performance.now()-K.t;
+  if(K.osc){const c=ctx,o=K.osc,g=K.g;g.gain.cancelScheduledValues(c.currentTime);g.gain.setValueAtTime(g.gain.value,c.currentTime);g.gain.linearRampToValueAtTime(0,c.currentTime+.008);o.stop(c.currentTime+.02);K.osc=null}
+  $('#mKey').classList.remove('on');
+  K.buf+=d<2*kU()?'.':'-';kShow();
+  K.gap=setTimeout(()=>{const ch=R[K.buf]||'?';K.text+=ch;if(ch!=='?'){stat('m','keyLetters',1);gain('m',1)}K.code.push(K.buf);K.buf='';kShow();
+    K.word=setTimeout(()=>{if(K.text&&!K.text.endsWith(' ')){K.text+=' ';K.code.push('/');kShow()}},4*kU())},2.5*kU())}
+const key=$('#mKey');
+key.addEventListener('pointerdown',e=>{e.preventDefault();key.setPointerCapture(e.pointerId);kDown()});
+['pointerup','pointercancel','lostpointercapture'].forEach(ev=>key.addEventListener(ev,kUp));
+key.addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('keydown',e=>{if(e.code==='Space'&&visible('m-key')&&!isTyping(e)&&document.activeElement!==key){e.preventDefault();if(!e.repeat)kDown()}});
+addEventListener('keyup',e=>{if(e.code==='Space'&&visible('m-key')&&!isTyping(e)&&document.activeElement!==key){e.preventDefault();kUp()}});
+$('#kClear').onclick=()=>{clearTimeout(K.gap);clearTimeout(K.word);K.buf='';K.text='';K.code=[];kShow()};
+$('#kBack').onclick=()=>{K.buf='';K.text=K.text.slice(0,-1);K.code.pop();kShow()};
+$('#kCopy').onclick=()=>copy(K.text.trim());
+
+/* trainer */
+const T={mode:'hear',target:'',streak:0,right:0,total:0,best:+store.get('dotcode-best-m',0)};
+const pool=()=>KOCH_LIST.slice(0,+$('#tLvl').value);
+function tStats(){$('#tStreak').textContent=T.streak;$('#tBest').textContent=T.best;$('#tAcc').textContent=T.total?Math.round(100*T.right/T.total)+'%':'0%'}
+function tPoolUI(){const p=pool();$('#vLvl').textContent=p.length+' characters';$('#tPool').textContent=p.join(' ')}
+function tNext(){const p=pool(),n=+$('#tGrp').value;T.target=Array.from({length:n},()=>pick(p)).join('');
+  $('#tFb').textContent='';$('#tFb').className='fb';$('#tIn').value='';$('#tIn').focus({preventScroll:true});tPresent()}
+function tCode(){return T.target.split('').map(c=>M[c]).join(' ')}
+function tPresent(){const big=$('#tBig');
+  if(T.mode==='see'){big.innerHTML=T.target.split('').map(c=>'<span class="glyph" style="gap:5px">'+M[c].split('').map(s=>'<i class="'+(s==='.'?'d':'D')+'" style="height:12px;width:'+(s==='.'?12:36)+'px"></i>').join('')+'</span>').join('<span style="width:14px"></span>')}
+  else{big.innerHTML='<div class="lamp" id="tLamp" style="width:64px;height:64px"></div>';tReplay()}}
+function tReplay(){if(T.mode==='hear')play(tCode(),{frame:on=>{const l=$('#tLamp');l&&l.classList.toggle('on',on)}})}
+$('#tReplay').onclick=()=>{if(T.mode==='hear')tReplay();else tPresent()};
+$('#tForm').addEventListener('submit',e=>{e.preventDefault();const a=$('#tIn').value.trim().toUpperCase();if(!a)return;
+  T.total++;const fb=$('#tFb');
+  if(a===T.target){T.right++;T.streak++;if(T.streak>T.best){T.best=T.streak;store.set('dotcode-best-m',T.best)}fb.textContent='Correct';fb.className='fb ok';gain('m',5*T.target.length);stat('m','trainStreak',T.streak,1);stat('m','kochLevel',pool().length,1)}
+  else{T.streak=0;fb.textContent='It was '+T.target+'  '+tCode();fb.className='fb no'}
+  tStats();setTimeout(tNext,a===T.target?500:1800)});
+$('#tLvl').addEventListener('input',()=>{tPoolUI();tNext()});$('#tGrp').addEventListener('input',e=>{$('#vGrp').textContent=e.target.value;tNext()});
+$$('#tMode .chip').forEach(b=>b.onclick=()=>{T.mode=b.dataset.v;$$('#tMode .chip').forEach(x=>x.setAttribute('aria-pressed',x===b));stopPlay();tNext()});
+tPoolUI();tStats();T.target=pick(pool());$('#tBig').innerHTML='<span class="tiny" style="font-family:var(--font-body);font-weight:500;letter-spacing:0">Press Replay or Check to begin</span>';
+$$('.tabs[data-scope="morse"] button').forEach(b=>{if(b.dataset.tab==='m-train')b.addEventListener('click',()=>{if(!T.started){T.started=true;tNext()}})});
+
+/* chart */
+const GROUPS={letters:Object.keys(M).filter(k=>/[A-Z]/.test(k)),numbers:Object.keys(M).filter(k=>/[0-9]/.test(k)),punct:Object.keys(M).filter(k=>!/[A-Z0-9]/.test(k))};
+function glyph(code){return '<span class="glyph">'+code.split('').map(s=>'<i class="'+(s==='.'?'d':'D')+'"></i>').join('')+'</span>'}
+function drawCards(f){const el=$('#mCards');el.innerHTML='';
+  const items=[];if(f==='all'||f==='letters')GROUPS.letters.forEach(k=>items.push([k,M[k]]));
+  if(f==='all'||f==='numbers')GROUPS.numbers.forEach(k=>items.push([k,M[k]]));
+  if(f==='all'||f==='punct')GROUPS.punct.forEach(k=>items.push([k,M[k]]));
+  if(f==='all'||f==='pro')Object.keys(PRO).forEach(k=>items.push(['<'+k+'>',PRO[k]]));
+  items.forEach(([k,c])=>{const b=document.createElement('button');b.className='card';b.innerHTML='<b>'+k.replace('<','&lt;').replace('>','&gt;')+'</b>'+glyph(c)+'<span class="code">'+c+'</span>';
+    b.onclick=()=>{play(c,{frame:(on)=>b.classList.toggle('sel',on)})};el.appendChild(b)})}
+$$('#cFilter .chip').forEach(b=>b.onclick=()=>{$$('#cFilter .chip').forEach(x=>x.setAttribute('aria-pressed',x===b));drawCards(b.dataset.v)});
+drawCards('all');
+
+const MF=['Samuel Morse sent the first long-distance telegraph message, "What hath God wrought", on 24 May 1844.',
+'E is a single dot because it is the most common letter in English. Morse gave short codes to frequent letters.',
+'SOS is not an abbreviation. ...---... was chosen in 1906 because it is easy to send and hard to mistake.',
+'One dash lasts three dots. The gap between letters is three dots and the gap between words is seven.',
+'Standard speed is measured on the word PARIS, which is exactly 50 units long.',
+'Because Morse is just on and off, you can send it with light, sound, a flashlight, or a tap on the wall.'];
+let mfi=-1;function mFact(){mfi=(mfi+1+Math.floor(Math.random()*(MF.length-1)))%MF.length;$('#mFact').textContent=MF[mfi]}
+$('#mFactBtn').onclick=mFact;mFact();
+
+/* ======================= BRAILLE ======================= */
+const mk=a=>a.reduce((m,d)=>m|1<<(d-1),0);
+const BL={a:[1],b:[1,2],c:[1,4],d:[1,4,5],e:[1,5],f:[1,2,4],g:[1,2,4,5],h:[1,2,5],i:[2,4],j:[2,4,5],k:[1,3],l:[1,2,3],m:[1,3,4],n:[1,3,4,5],o:[1,3,5],p:[1,2,3,4],q:[1,2,3,4,5],r:[1,2,3,5],s:[2,3,4],t:[2,3,4,5],u:[1,3,6],v:[1,2,3,6],w:[2,4,5,6],x:[1,3,4,6],y:[1,3,4,5,6],z:[1,3,5,6]};
+const BM={};Object.keys(BL).forEach(k=>BM[k]=mk(BL[k]));
+const BP={',':[2],';':[2,3],':':[2,5],'.':[2,5,6],'!':[2,3,5],'?':[2,3,6],"'":[3],'-':[3,6],'"':[3,5,6]};
+const BPM={};Object.keys(BP).forEach(k=>BPM[k]=mk(BP[k]));
+const REV={},REVP={};Object.keys(BM).forEach(k=>REV[BM[k]]=k);Object.keys(BPM).forEach(k=>REVP[BPM[k]]=k);
+const NUM=mk([3,4,5,6]),CAP=mk([6]),D5=mk([5]),LP=mk([1,2,6]),RP=mk([3,4,5]);
+const DIG='1234567890',DIGL='abcdefghij';
+const uni=m=>String.fromCharCode(0x2800+m);
+function bEncode(t){const cells=[];
+  const add=(m,l)=>cells.push({m,l});
+  t.split(/(\s+)/).forEach(tok=>{
+    if(!tok)return;
+    if(/^\s+$/.test(tok)){for(const ch of tok){if(ch==='\n')cells.push({nl:true});else add(0,' ')}return}
+    const letters=tok.replace(/[^A-Za-z]/g,'');const allCaps=letters.length>1&&letters===letters.toUpperCase();
+    if(allCaps){add(CAP,'⇧');add(CAP,'⇧')}
+    let num=false;
+    for(const ch of tok){
+      const di=DIG.indexOf(ch);
+      if(di>-1){if(!num){add(NUM,'#');num=true}add(BM[DIGL[di]],ch);continue}
+      num=false;
+      if(/[A-Za-z]/.test(ch)){if(!allCaps&&ch===ch.toUpperCase())add(CAP,'⇧');add(BM[ch.toLowerCase()],ch)}
+      else if(ch==='('){add(D5,'(');add(LP,'')}
+      else if(ch===')'){add(D5,')');add(RP,'')}
+      else if(BPM[ch]!==undefined)add(BPM[ch],ch)}});
+  return cells}
+function bDecode(str){const cells=[];let text='',num=false,capN=false,capW=false;
+  const arr=Array.from(str);
+  for(let i=0;i<arr.length;i++){const c=arr[i],cp=c.codePointAt(0);
+    if(c==='\n'){text+='\n';cells.push({nl:true});num=capN=capW=false;continue}
+    if(c===' '||c==='\t'||cp===0x2800){text+=' ';cells.push({m:0,l:' '});num=capN=capW=false;continue}
+    if(cp<0x2801||cp>0x28FF)continue;
+    const m=cp-0x2800;
+    if(m===NUM){num=true;cells.push({m,l:'#'});continue}
+    if(m===CAP){if(capN){capW=true;capN=false}else capN=true;cells.push({m,l:'⇧'});continue}
+    if(m===D5){const nx=arr[i+1]?arr[i+1].codePointAt(0)-0x2800:-1;
+      if(nx===LP||nx===RP){const ch=nx===LP?'(':')';text+=ch;cells.push({m,l:ch});cells.push({m:nx,l:''});i++;num=false;continue}}
+    if(REV[m]!==undefined){let ch=REV[m];
+      if(num&&DIGL.indexOf(ch)>-1){ch=DIG[DIGL.indexOf(ch)]}
+      else{num=false;if(capN||capW){ch=ch.toUpperCase()}capN=false}
+      text+=ch;cells.push({m,l:ch});continue}
+    if(REVP[m]!==undefined){num=false;text+=REVP[m];cells.push({m,l:REVP[m]});continue}
+    text+='□';cells.push({m,l:'?'})}
+  return {text,cells}}
+const bText=$('#bText'),bCode=$('#bCode');
+function setRibbon(cells){const el=$('#bRibbon'),size=$('#bSize').value,mirror=$('#bMirror').getAttribute('aria-pressed')==='true';
+  el.style.setProperty('--d',size+'px');el.style.setProperty('--gap',Math.round(size*.42)+'px');
+  el.classList.toggle('empty',!cells.length);el.innerHTML='';
+  let lines=[[]];cells.forEach(c=>{if(c.nl)lines.push([]);else lines[lines.length-1].push(c)});
+  if(mirror)lines=lines.map(l=>l.slice().reverse());
+  const frag=document.createDocumentFragment();let count=0;
+  lines.forEach((l,li)=>{l.forEach(c=>{if(count++>800)return;frag.appendChild(cellEl(c.m,c.l,mirror))});if(li<lines.length-1){const br=document.createElement('span');br.className='br';frag.appendChild(br)}});
+  el.appendChild(frag);
+  const real=cells.filter(c=>!c.nl);$('#bStCells').textContent=real.length;
+  $('#bStDots').textContent=real.reduce((n,c)=>n+[1,2,3,4,5,6].filter(d=>c.m&(1<<(d-1))).length,0)}
+function cellEl(m,label,mirror){const d=document.createElement('div');d.className='cell'+(m===0&&label===' '?' sp':'');
+  const order=mirror?[4,1,5,2,6,3]:[1,4,2,5,3,6];
+  const on=[1,2,3,4,5,6].filter(n=>m&(1<<(n-1)));d.title=on.length?'Dots '+on.join('-'):'Blank cell';
+  if(m===0&&label===' '){return d}
+  d.innerHTML='<div class="dots">'+order.map(n=>'<i class="dot'+(m&(1<<(n-1))?' on':'')+'" data-n="'+n+'">'+n+'</i>').join('')+'</div><b>'+(label||'&nbsp;')+'</b>';return d}
+function bFromText(){const cells=bEncode(bText.value);
+  bCode.value=cells.map(c=>c.nl?'\n':uni(c.m)).join('');setRibbon(bDecode(bCode.value).cells)}
+function bFromCode(){const r=bDecode(bCode.value);bText.value=r.text;setRibbon(r.cells)}
+bText.addEventListener('input',()=>{bFromText();bTyped()});bCode.addEventListener('input',()=>{bFromCode();bTyped()});
+function bTyped(){const cells=bDecode(bCode.value).cells.filter(c=>!c.nl);if(!cells.length)return;stat('b','maxCells',cells.length,1);if(cells.some(c=>c.m===NUM))stat('b','usedNum',1,1);for(let i=1;i<cells.length;i++)if(cells[i].m===CAP&&cells[i-1].m===CAP){stat('b','usedCapWord',1,1);break}}
+['bSize'].forEach(id=>$('#'+id).addEventListener('change',()=>setRibbon(bDecode(bCode.value).cells)));
+$('#bNums').onclick=e=>{const b=e.currentTarget,on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);$('#bRibbon').classList.toggle('nums',on)};
+$('#bMirror').onclick=e=>{const b=e.currentTarget;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');if(b.getAttribute('aria-pressed')==='true')stat('b','mirror',1,1);setRibbon(bDecode(bCode.value).cells)};
+$('#bCopyText').onclick=()=>copy(bText.value);$('#bCopyCode').onclick=()=>copy(bCode.value);
+$('#bClear').onclick=()=>{bText.value='';bCode.value='';setRibbon([])};
+['Hello World 2026','Dotcode','I READ WITH MY HANDS','Louis Braille, 1824'].forEach(p=>{const b=document.createElement('button');b.className='chip';b.textContent=p;b.onclick=()=>{bText.value=p;bFromText();bTyped()};$('#bPresets').appendChild(b)});
+bFromText();
+
+/* compose */
+const C={cur:0,buf:[]};
+const cellFromPads=(root,mask)=>{root.querySelectorAll('.pad').forEach(p=>{const on=!!(mask&(1<<(+p.dataset.n-1)));p.classList.toggle('on',on);p.setAttribute('aria-pressed',on)})};
+function cShow(){cellFromPads($('#pads'),C.cur);
+  const on=[1,2,3,4,5,6].filter(n=>C.cur&(1<<(n-1)));$('#cDots').textContent=on.length?on.join(' · '):'none';
+  $('#cGlyph').textContent=uni(C.cur);
+  const lbl=C.cur===0?'space':C.cur===NUM?'number sign':C.cur===CAP?'capital sign':REV[C.cur]||REVP[C.cur]||'?';
+  $('#cRead').textContent=C.cur===0&&!on.length?'·':lbl;
+  const s=C.buf.map(uni).join('');$('#cBuf').textContent=s||'⠀';$('#cText').textContent=bDecode(s).text}
+$$('#pads .pad').forEach(p=>p.onclick=()=>{C.cur^=1<<(+p.dataset.n-1);cShow()});
+$('#cAdd').onclick=()=>{if(C.cur){stat('b','composed',1);gain('b',1)}C.buf.push(C.cur);C.cur=0;cShow()};
+$('#cSpace').onclick=()=>{C.buf.push(0);cShow()};
+$('#cBack').onclick=()=>{C.buf.pop();cShow()};
+$('#cReset').onclick=()=>{C.cur=0;cShow()};
+$('#cCopy').onclick=()=>copy(C.buf.map(uni).join(''));
+$('#cSend').onclick=()=>{bCode.value=C.buf.map(uni).join('');bFromCode();document.querySelector('[data-tab="b-translate"]').click()};
+const PK={f:1,d:2,s:3,j:4,k:5,l:6};let held=new Set(),chord=0;
+addEventListener('keydown',e=>{if(!visible('b-compose')||isTyping(e)||e.ctrlKey||e.metaKey||e.altKey)return;
+  const k=e.key.toLowerCase();
+  if(PK[k]){e.preventDefault();if(!e.repeat){held.add(k);chord|=1<<(PK[k]-1);C.cur=chord;cShow()}}
+  else if(e.code==='Space'){e.preventDefault();if(!e.repeat){held.add('space')}}
+  else if(e.key==='Backspace'){e.preventDefault();C.buf.pop();cShow()}});
+addEventListener('keyup',e=>{if(!visible('b-compose')||isTyping(e))return;
+  const k=e.code==='Space'?'space':e.key.toLowerCase();if(!held.has(k))return;held.delete(k);
+  if(held.size===0){if(k==='space'&&!chord){C.buf.push(0)}else if(chord){C.buf.push(chord);stat('b','perkins',1);stat('b','composed',1);gain('b',1)}chord=0;C.cur=0;cShow()}});
+cShow();
+
+/* practice */
+const P={mode:'read',target:null,streak:0,right:0,total:0,best:+store.get('dotcode-best-b',0),cur:0,locked:false};
+const POOLS={aj:'abcdefghij'.split(''),at:'abcdefghijklmnopqrst'.split(''),az:'abcdefghijklmnopqrstuvwxyz'.split(''),pu:Object.keys(BPM)};
+const maskOf=ch=>BM[ch]!==undefined?BM[ch]:BPM[ch];
+function pStats(){$('#pStreak').textContent=P.streak;$('#pBest').textContent=P.best;$('#pAcc').textContent=P.total?Math.round(100*P.right/P.total)+'%':'0%'}
+function pBig(m){const d=cellEl(m,'',false);d.classList.add('cellbig');d.querySelector('b').remove();return d}
+function pNext(){P.locked=false;P.cur=0;cellFromPads($('#pPads'),0);$('#pFb').textContent='';$('#pFb').className='fb';
+  const pool=POOLS[$('#pPool').value];P.target=pick(pool);const pr=$('#pPrompt');pr.innerHTML='';
+  $('#pChoices').hidden=P.mode!=='read';$('#pWrite').hidden=P.mode!=='write';
+  if(P.mode==='read'){pr.appendChild(pBig(maskOf(P.target)));
+    const opts=new Set([P.target]);while(opts.size<Math.min(4,pool.length))opts.add(pick(pool));
+    const ch=$('#pChoices');ch.innerHTML='';[...opts].sort(()=>Math.random()-.5).forEach(o=>{const b=document.createElement('button');b.textContent=o;b.onclick=()=>pAnswer(o===P.target,b);ch.appendChild(b)})}
+  else{pr.textContent=P.target}}
+function pAnswer(ok,btn){if(P.locked)return;P.locked=true;P.total++;const fb=$('#pFb');
+  if(ok){P.right++;P.streak++;if(P.streak>P.best){P.best=P.streak;store.set('dotcode-best-b',P.best)}fb.textContent='Correct';fb.className='fb ok';btn&&btn.classList.add('right');gain('b',P.mode==='write'?8:5);stat('b','pracStreak',P.streak,1);if(P.mode==='write')stat('b','writeOk',1)}
+  else{P.streak=0;fb.textContent='That was "'+P.target+'", dots '+[1,2,3,4,5,6].filter(n=>maskOf(P.target)&(1<<(n-1))).join('-');fb.className='fb no';
+    if(btn){btn.classList.add('wrong');$$('#pChoices button').forEach(b=>{if(b.textContent===P.target)b.classList.add('right')})}}
+  pStats();setTimeout(pNext,ok?600:1900)}
+$$('#pPads .pad').forEach(p=>p.onclick=()=>{if(P.locked)return;P.cur^=1<<(+p.dataset.n-1);cellFromPads($('#pPads'),P.cur)});
+$('#pCheck').onclick=()=>{if(P.locked)return;const ok=P.cur===maskOf(P.target);if(!ok)cellFromPads($('#pPads'),maskOf(P.target));pAnswer(ok)};
+$$('#pMode .chip').forEach(b=>b.onclick=()=>{P.mode=b.dataset.v;$$('#pMode .chip').forEach(x=>x.setAttribute('aria-pressed',x===b));pNext()});
+$('#pPool').onchange=pNext;
+addEventListener('keydown',e=>{if(!visible('b-practice')||isTyping(e)||P.mode!=='read'||P.locked)return;const n=+e.key;if(n>=1&&n<=4){const b=$$('#pChoices button')[n-1];b&&b.click()}});
+$$('.tabs[data-scope="braille"] button').forEach(b=>{if(b.dataset.tab==='b-practice')b.addEventListener('click',()=>{if(!P.started){P.started=true;pNext()}})});
+pStats();
+
+/* chart */
+let selB='a';
+function bDetail(ch){selB=ch;const m=maskOf(ch);const on=[1,2,3,4,5,6].filter(n=>m&(1<<(n-1)));const el=$('#bDetail');el.innerHTML='';
+  const c=pBig(m);c.style.setProperty('--d','40px');c.style.setProperty('--gap','14px');el.appendChild(c);
+  const info=document.createElement('div');info.style.cssText='display:flex;flex-direction:column;gap:6px;min-width:0';
+  info.innerHTML='<div class="lab">Selected</div><div class="bigtext">'+(ch==='"'?'&quot;':ch)+'  <span class="braille-font" style="color:var(--acc)">'+uni(m)+'</span></div><div class="mono tiny">Dots '+on.join(' ')+' &middot; Unicode U+'+(0x2800+m).toString(16).toUpperCase()+'</div>';
+  const add=document.createElement('button');add.className='btn';add.textContent='Add to message';add.style.alignSelf='flex-start';
+  add.onclick=()=>{bText.value+=ch;bFromText();toast('Added '+ch)};info.appendChild(add);el.appendChild(info);
+  $$('#b-chart .card').forEach(x=>x.classList.toggle('sel',x.dataset.ch===ch))}
+function bCard(ch,m,host){const b=document.createElement('button');b.className='card';b.dataset.ch=ch;
+  const c=cellEl(m,'',false);c.style.setProperty('--d','11px');c.style.setProperty('--gap','5px');c.querySelector('b').remove();
+  const l=document.createElement('b');l.textContent=ch;b.appendChild(c);b.appendChild(l);b.onclick=()=>bDetail(ch);host.appendChild(b)}
+Object.keys(BM).forEach(k=>bCard(k,BM[k],$('#bCards')));
+Object.keys(BPM).forEach(k=>bCard(k,BPM[k],$('#bCards2')));
+(function(){const b=document.createElement('button');b.className='card';const c=cellEl(NUM,'',false);c.style.setProperty('--d','11px');c.style.setProperty('--gap','5px');c.querySelector('b').remove();b.appendChild(c);b.insertAdjacentHTML('beforeend','<b style="font-size:13px">number</b>');$('#bCards2').appendChild(b);
+  const b2=document.createElement('button');b2.className='card';const c2=cellEl(CAP,'',false);c2.style.setProperty('--d','11px');c2.style.setProperty('--gap','5px');c2.querySelector('b').remove();b2.appendChild(c2);b2.insertAdjacentHTML('beforeend','<b style="font-size:13px">capital</b>');$('#bCards2').appendChild(b2)})();
+bDetail('a');
+
+const BF=['Louis Braille invented the system in 1824, when he was fifteen years old and had been blind since early childhood.',
+'A braille cell has six dots in two columns of three, which gives 63 possible patterns plus the blank cell.',
+'Braille grew out of "night writing", a 12-dot military code by Charles Barbier. Louis cut it down to six dots so one fingertip could feel a whole cell.',
+'Numbers reuse the letters a to j. A number sign, dots 3456, tells the reader that the next cells are digits.',
+'A capital letter is marked with dot 6 placed before the letter. Two of them in a row capitalise the whole word.',
+'On a slate and stylus, you punch dots from right to left, so every cell is a mirror image of how it is read.'];
+let bfi=-1;function bFact(){bfi=(bfi+1+Math.floor(Math.random()*(BF.length-1)))%BF.length;$('#bFact').textContent=BF[bfi]}
+$('#bFactBtn').onclick=bFact;bFact();
+
+/* ======================= QUESTS: XP, badges, daily, blitz, hunts ======================= */
+function gLoad(k){let o={};try{o=JSON.parse(store.get('dotcode-g-'+k,'{}'))||{}}catch(e){}
+  return Object.assign({xp:0,stats:{},badges:{},daily:{date:'',idx:0,done:false,streak:0,last:''},hunts:{},blitzBest:0},o)}
+const GS={m:gLoad('m'),b:gLoad('b')};
+const gSave=k=>{store.set('dotcode-g-'+k,JSON.stringify(GS[k]));if(window.Dotcode&&window.Dotcode.onSave)window.Dotcode.onSave()};
+const RANKS={m:['Spark','Tapper','Operator','Telegraphist','Signalman','Sparks Chief','Grand Operator','Wire Legend'],
+  b:['Newcomer','Dot Reader','Cell Scribe','Fingertip Reader','Slate Master','Transcriber','Grand Transcriber','Braille Legend']};
+function lvlInfo(xp){const lvl=Math.floor(Math.sqrt(xp/60))+1,base=60*(lvl-1)*(lvl-1),next=60*lvl*lvl;return {lvl,base,next,pct:Math.max(0,Math.min(100,Math.round(100*(xp-base)/(next-base))))}}
+const rankOf=(k,l)=>RANKS[k][Math.min(l-1,RANKS[k].length-1)];
+const huntsDone=g=>Object.keys(g.hunts).filter(i=>g.hunts[i].done).length;
+const BADGES={
+ m:[{id:'first',name:'First Signal',desc:'Play a message aloud.',test:g=>(g.stats.plays||0)>=1},
+    {id:'sos',name:'Mayday',desc:'Send an SOS.',test:g=>(g.stats.sos||0)>=1},
+    {id:'tap',name:'Tap Tap',desc:'Send a letter on the key.',test:g=>(g.stats.keyLetters||0)>=1},
+    {id:'tap25',name:'Telegraphist',desc:'Send 25 letters on the key.',test:g=>(g.stats.keyLetters||0)>=25},
+    {id:'koch10',name:'Koch Climber',desc:'Train with 10 characters.',test:g=>(g.stats.kochLevel||0)>=10},
+    {id:'koch20',name:'Memory Wire',desc:'Train with 20 characters.',test:g=>(g.stats.kochLevel||0)>=20},
+    {id:'streak',name:'Hot Streak',desc:'10 trainer answers in a row.',test:g=>(g.stats.trainStreak||0)>=10},
+    {id:'fast',name:'Speed Demon',desc:'Play a message at 25 WPM or more.',test:g=>(g.stats.fastWpm||0)>=25},
+    {id:'daily',name:'Daily Operator',desc:'Finish a daily challenge.',test:g=>(g.stats.dailyDone||0)>=1},
+    {id:'daily7',name:'Week on the Wire',desc:'Reach a 7-day streak.',test:g=>(g.stats.dailyStreak||0)>=7},
+    {id:'blitz',name:'Quick Fingers',desc:'Score 20 in a blitz.',test:g=>g.blitzBest>=20},
+    {id:'hunt1',name:'Signal Hunter',desc:'Finish a hunt.',test:g=>huntsDone(g)>=1},
+    {id:'hunt2',name:'Spy Master',desc:'Finish every hunt.',test:g=>huntsDone(g)>=2}],
+ b:[{id:'first',name:'First Cell',desc:'Translate your first text.',test:g=>(g.stats.maxCells||0)>=1},
+    {id:'words',name:'Wordsmith',desc:'Write 20 cells at once.',test:g=>(g.stats.maxCells||0)>=20},
+    {id:'num',name:'Number Cruncher',desc:'Use the number sign.',test:g=>(g.stats.usedNum||0)>=1},
+    {id:'caps',name:'Loud Dots',desc:'Capitalise a whole word.',test:g=>(g.stats.usedCapWord||0)>=1},
+    {id:'compose',name:'Cell Builder',desc:'Compose 5 cells.',test:g=>(g.stats.composed||0)>=5},
+    {id:'perkins',name:'Perkins Pro',desc:'Chord 10 cells on the keyboard.',test:g=>(g.stats.perkins||0)>=10},
+    {id:'streak',name:'Sharp Touch',desc:'10 practice answers in a row.',test:g=>(g.stats.pracStreak||0)>=10},
+    {id:'write',name:'Dot Raiser',desc:'Raise 20 cells correctly.',test:g=>(g.stats.writeOk||0)>=20},
+    {id:'mirror',name:'Through the Slate',desc:'Try the slate and stylus view.',test:g=>(g.stats.mirror||0)>=1},
+    {id:'daily',name:'Daily Reader',desc:'Finish a daily challenge.',test:g=>(g.stats.dailyDone||0)>=1},
+    {id:'daily7',name:'Seven Days Deep',desc:'Reach a 7-day streak.',test:g=>(g.stats.dailyStreak||0)>=7},
+    {id:'blitz',name:'Quick Fingers',desc:'Score 20 in a blitz.',test:g=>g.blitzBest>=20},
+    {id:'hunt1',name:'Cell Hunter',desc:'Finish a hunt.',test:g=>huntsDone(g)>=1},
+    {id:'hunt2',name:'Cipher Keeper',desc:'Finish every hunt.',test:g=>huntsDone(g)>=2}]};
+function burst(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const cx=innerWidth/2,cy=innerHeight/3;
+  for(let i=0;i<28;i++){const d=document.createElement('i');d.style.cssText='position:fixed;left:'+cx+'px;top:'+cy+'px;width:'+(i%3?8:22)+'px;height:8px;border-radius:99px;background:var(--acc);z-index:30;pointer-events:none';
+    document.body.appendChild(d);const a=Math.random()*6.28,r=120+Math.random()*240;
+    d.animate([{transform:'translate(0,0) rotate(0deg)',opacity:1},{transform:'translate('+Math.cos(a)*r+'px,'+(Math.sin(a)*r+170)+'px) rotate('+Math.round(Math.random()*540)+'deg)',opacity:0}],{duration:1100+Math.random()*500,easing:'cubic-bezier(.2,.7,.3,1)'}).onfinish=()=>d.remove()}}
+function gain(k,n,why){if(!n)return;const g=GS[k],before=lvlInfo(g.xp).lvl;g.xp+=n;const a=lvlInfo(g.xp);gSave(k);
+  if(a.lvl>before){toast('Level '+a.lvl+': '+rankOf(k,a.lvl),3200);burst()}else toast('+'+n+' XP'+(why?'  '+why:''));
+  renderProf(k);updateChip()}
+function stat(k,key,n,max){const s=GS[k].stats;s[key]=max?Math.max(s[key]||0,n):(s[key]||0)+(n||1);gSave(k);checkBadges(k)}
+function checkBadges(k){BADGES[k].forEach(b=>{if(!GS[k].badges[b.id]&&b.test(GS[k])){GS[k].badges[b.id]=Date.now();gSave(k);gain(k,20,'Badge: '+b.name)}})}
+function updateChip(){const k=document.body.dataset.mode==='braille'?'b':'m',a=lvlInfo(GS[k].xp);
+  $('#xpLvl').textContent='Lv '+a.lvl;$('#xpNum').textContent=GS[k].xp+' XP';$('#xpBar').style.width=a.pct+'%'}
+$('#xpChip').onclick=()=>{const k=document.body.dataset.mode==='braille'?'b':'m';document.querySelector('[data-tab="'+k+'-quest"]').click();scrollTo({top:0,behavior:'smooth'})};
+function renderProf(k){const g=GS[k],a=lvlInfo(g.xp),host=$('#'+k+'Prof');if(!host)return;
+  host.innerHTML='<div class="lvl"><small>Level</small>'+a.lvl+'</div><div style="display:flex;flex-direction:column;gap:8px;min-width:0"><div class="rank">'+rankOf(k,a.lvl)+'</div><div class="bar"><i style="width:'+a.pct+'%"></i></div><div class="tiny">'+g.xp+' XP · '+(a.next-g.xp)+' to level '+(a.lvl+1)+'</div></div>'+
+    '<div class="pstats"><div><b>'+g.daily.streak+'</b><span>Day streak</span></div><div><b>'+Object.keys(g.badges).length+'/'+BADGES[k].length+'</b><span>Badges</span></div><div><b>'+huntsDone(g)+'</b><span>Hunts</span></div></div>';
+  const bh=$('#'+k+'Badges');bh.innerHTML=BADGES[k].map(b=>'<div class="badge'+(g.badges[b.id]?'':' locked')+'"><b>'+b.name+'</b><span>'+b.desc+'</span></div>').join('')}
+
+/* shared display of a coded message */
+function showCode(k,text,el,mirror){el.innerHTML='';
+  if(k==='m'){el.innerHTML=mEncode(text).std.split(' / ').map(w=>'<span class="qword">'+w.split(' ').map(l=>glyph(l)).join('<span class="qgap"></span>')+'</span>').join('')}
+  else{let lines=[[]];bEncode(text).forEach(c=>{if(c.nl)lines.push([]);else lines[lines.length-1].push(c)});
+    if(mirror)lines=lines.map(l=>l.slice().reverse());
+    const rb=document.createElement('div');rb.className='ribbon';rb.style.setProperty('--d','16px');rb.style.setProperty('--gap','7px');rb.style.justifyContent='center';
+    lines.forEach(l=>l.forEach(c=>rb.appendChild(cellEl(c.m,c.m===0?' ':'',mirror))));el.appendChild(rb)}}
+function playTemp(code,wpm,opts){const o={w:S.wpm,f:S.fw};S.wpm=wpm;S.fw=wpm;const r=play(code,opts);S.wpm=o.w;S.fw=o.f;return r}
+const normA=s=>String(s).toUpperCase().replace(/[^A-Z0-9]/g,'');
+
+/* daily challenge */
+const PH=['HELLO','SIGNAL','BEACON','SECRET','DOT DASH','NIGHT OWL','STAY CALM','SEND HELP','SUNRISE','MOONLIGHT','FIREFLY',
+ 'MEET AT NOON','HIDDEN IN SIGHT','CODE BREAKER','ROOM 42 IS OPEN','TREASURE MAP','STAY CURIOUS','LISTEN CLOSELY','FOLLOW THE LIGHT','SHIP AHOY MATEY',
+ 'THE EAGLE HAS LANDED','MEET ME AT THE OLD BRIDGE','MESSAGE RECEIVED LOUD AND CLEAR','PRACTICE MAKES PERFECT','EVERY DOT COUNTS TODAY','THE PASSWORD IS SWORDFISH','BRING THE LANTERN TO PIER 9'];
+function hashS(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const dayKey=d=>(d||new Date()).toLocaleDateString('en-CA');
+function dailyItems(k,key){const r=rng(hashS(key+k));
+  return [PH.filter(p=>p.length<=10),PH.filter(p=>p.length>10&&p.length<=17),PH.filter(p=>p.length>17)].map(t=>t[Math.floor(r()*t.length)])}
+function renderDaily(k){const g=GS[k],key=dayKey();
+  if(g.daily.date!==key){g.daily=Object.assign({},g.daily,{date:key,idx:0,done:false});gSave(k)}
+  const D=g.daily,host=$('#'+k+'Daily'),items=dailyItems(k,key);
+  if(D.done){host.innerHTML='<div class="lab">Daily challenge <span>'+key+'</span></div><div class="stage"><div class="big" style="font-size:40px">Done</div><p style="margin:0">All three decoded. Streak: <b>'+D.streak+' day'+(D.streak===1?'':'s')+'</b>.<br>A new set arrives tomorrow.</p></div>';return}
+  host.innerHTML='<div class="lab">Daily challenge <span>Round '+(D.idx+1)+' of 3</span></div><div class="qshow" id="'+k+'DShow"></div>'+
+    '<form class="row" id="'+k+'DForm"><input type="text" id="'+k+'DIn" style="flex:1;min-width:140px;width:auto" autocomplete="off" spellcheck="false" aria-label="Your answer" placeholder="Decode it"><button class="btn primary" type="submit">Check</button><button class="btn" type="button" id="'+k+'DHint">Hint</button>'+(k==='m'?'<button class="btn" type="button" id="mDListen">Listen</button>':'')+'</form><div class="fb" id="'+k+'DFb"></div>';
+  const text=items[D.idx];showCode(k,text,$('#'+k+'DShow'));let hinted=false;
+  $('#'+k+'DHint').onclick=()=>{hinted=true;$('#'+k+'DFb').className='fb';$('#'+k+'DFb').textContent=text.split(' ').map(w=>w[0]+'_'.repeat(w.length-1)).join('  ')};
+  if(k==='m')$('#mDListen').onclick=()=>playTemp(mEncode(text).std,14);
+  $('#'+k+'DForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#'+k+'DIn').value,fb=$('#'+k+'DFb');if(!v.trim())return;
+    if(normA(v)===normA(text)){fb.textContent='Correct';fb.className='fb ok';const gg=GS[k];gg.daily.idx++;gain(k,hinted?8:15,'Daily');
+      if(gg.daily.idx>=3){gg.daily.done=true;const y=new Date();y.setDate(y.getDate()-1);
+        gg.daily.streak=gg.daily.last===dayKey(y)?gg.daily.streak+1:1;gg.daily.last=key;gSave(k);
+        stat(k,'dailyDone',1);stat(k,'dailyStreak',gg.daily.streak,1);gain(k,40+Math.min(gg.daily.streak,10)*5,'Daily complete');burst()}
+      else gSave(k);
+      setTimeout(()=>renderDaily(k),700)}
+    else{fb.textContent='Not yet. Look again.';fb.className='fb no';const inp=$('#'+k+'DIn');inp.classList.remove('shake');void inp.offsetWidth;inp.classList.add('shake')}})}
+
+/* 60 second blitz */
+function bzPool(k){return Array.from(k==='m'?'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789':'ABCDEFGHIJKLMNOPQRSTUVWXYZ')}
+function bzShow(k,ch,el){el.innerHTML='';
+  if(k==='m')el.innerHTML=glyph(M[ch]);
+  else{const c=cellEl(BM[ch.toLowerCase()],'',false);c.classList.add('cellbig');c.querySelector('b').remove();el.appendChild(c)}}
+function renderBlitz(k,res){const host=$('#'+k+'Blitz');
+  host.innerHTML='<div class="lab">60-second blitz <span>Best '+GS[k].blitzBest+'</span></div><div class="stage">'+
+    (res?'<div class="big" style="font-size:54px">'+res.score+'</div><p style="margin:0">'+res.score+' right, '+res.miss+' missed. +'+res.score*2+' XP.</p>':'<p class="tiny" style="max-width:34ch;margin:0">Name as many '+(k==='m'?'characters from their dots and dashes':'letters from their cells')+' as you can. No Enter needed, just type.</p>')+
+    '<button class="btn primary" id="'+k+'BzGo">'+(res?'Go again':'Start blitz')+'</button></div>';
+  $('#'+k+'BzGo').onclick=()=>startBlitz(k)}
+function startBlitz(k){const host=$('#'+k+'Blitz'),pool=bzPool(k);
+  host.innerHTML='<div class="lab">Blitz <span id="'+k+'BzT">60s</span></div><div class="bar"><i id="'+k+'BzBar" style="width:100%;transition:none"></i></div><div class="stage"><div class="big xl" id="'+k+'BzShow" style="min-height:90px"></div>'+
+    '<input type="text" id="'+k+'BzIn" class="answer" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Type the character" style="width:120px"><div class="score"><div><b id="'+k+'BzS">0</b><span>Score</span></div><div><b id="'+k+'BzM">0</b><span>Missed</span></div></div></div>';
+  let score=0,miss=0,target=pick(pool);const end=performance.now()+60000,show=$('#'+k+'BzShow'),inp=$('#'+k+'BzIn');bzShow(k,target,show);inp.focus();
+  inp.addEventListener('input',()=>{const ch=(inp.value.slice(-1)||'').toUpperCase();inp.value='';if(!ch)return;
+    if(ch===target){score++;let n;do{n=pick(pool)}while(n===target);target=n;bzShow(k,target,show);$('#'+k+'BzS').textContent=score}
+    else{miss++;$('#'+k+'BzM').textContent=miss;inp.classList.remove('shake');void inp.offsetWidth;inp.classList.add('shake')}});
+  const iv=setInterval(()=>{const t=$('#'+k+'BzT');if(!t){clearInterval(iv);return}
+    const left=Math.max(0,end-performance.now());t.textContent=Math.ceil(left/1000)+'s';$('#'+k+'BzBar').style.width=(left/600)+'%';
+    if(left<=0){clearInterval(iv);if(score>GS[k].blitzBest){GS[k].blitzBest=score;gSave(k)}stat(k,'blitzPlayed',1);renderBlitz(k,{score,miss});gain(k,score*2,'Blitz');checkBadges(k);if(score>=20)burst()}},100)}
+
+/* hunts */
+const HUNTS={
+ m:[{id:'lighthouse',title:'The Lighthouse Signal',intro:'A coastal station caught four transmissions. Follow them to the hidden key.',
+  stages:[
+   {type:'show',text:'MEET AT THE LIGHTHOUSE AT MIDNIGHT',q:'Decode the first transmission. Where is the meeting? One word.',a:['LIGHTHOUSE'],hint:'It has a big lamp that flashes in the dark.'},
+   {type:'listen',text:'BRING THE BRASS KEY',q:'This one is sound only. Press play and listen as often as you like. Which metal is the key made of?',a:['BRASS'],hint:'It is the word right after THE.'},
+   {type:'encode',word:'SEA',q:'Reply to confirm. Tap out the word SEA in Morse, with a space between letters.',hint:'S is three dots, E is one dot, A is a dot and a dash.'},
+   {type:'show',text:'KEY UNDER THE THIRD STEP',q:'The last transmission. Which step hides the key? One word.',a:['THIRD','3RD'],hint:'Count them: first, second...'}],
+  end:'You climb the lighthouse, count three steps and lift a loose stone. The brass key is there, still warm from the lamp.'},
+  {id:'spy',title:'Wireless Spy',intro:'A radio operator in a safehouse needs you to decode four messages before dawn.',
+  stages:[
+   {type:'listen',text:'AGENT NINE IS COMPROMISED',q:'Sound only. Which agent is compromised? Give the number or the word.',a:['NINE','9'],hint:'It comes right after AGENT.'},
+   {type:'show',text:'<SOS> ROOM 12 BASEMENT',q:'The message opens with a distress prosign. Which room number should you go to?',a:['12','TWELVE'],hint:'Ignore the first long run of dots and dashes.'},
+   {type:'text',q:'Swap every dot for a dash and every dash for a dot in the letter A. Which letter do you get?',a:['N'],hint:'A is dot dash. Swapped it becomes dash dot.'},
+   {type:'encode',word:'OK',q:'Send the all-clear. Tap out the word OK in Morse.',hint:'O is three dashes. K is dash, dot, dash.'}],
+  end:'The operator exhales. Agent Nine slips out of the basement of room 12 before the sun comes up. Mission complete.'}],
+ b:[{id:'library',title:'The Library Cipher',intro:'A librarian left a note in raised dots. Four clues lead to a locked drawer.',
+  stages:[
+   {type:'show',text:'Shelf 7',q:'Read the cells. Which shelf number?',a:['7','SEVEN'],hint:'The cell with dots 3-4-5-6 says digits are coming. After it, a to j means 1 to 0.'},
+   {type:'text',q:'The lock opens with dots 1, 2, 3 and 5 raised. Which letter is that?',a:['R'],hint:'Dots 1-2-3 make L. Add dot 5.'},
+   {type:'mirror',text:'BOOK',q:'This was punched with a slate and stylus, so it is mirrored and reversed. What word is it? Read right to left and flip each cell.',a:['BOOK'],hint:'Start from the last cell on the right and swap the left and right columns.'},
+   {type:'show',text:'Look behind the atlas',q:'The final cells. Behind which book is the drawer key? One word.',a:['ATLAS'],hint:'It is the last word. Its first letter is a single dot.'}],
+  end:'Behind the atlas on shelf 7 you find a small drawer. The key turns on the letter R, and inside lies the BOOK she wanted you to read.'},
+  {id:'night',title:'Night Writing',intro:'Before Louis Braille, soldiers read messages in the dark by touch. Decode what they left.',
+  stages:[
+   {type:'show',text:'Two lamps at 9',q:'How many lamps are lit?',a:['2','TWO'],hint:'Read the first cell as a capital sign, then the letters.'},
+   {type:'text',q:'The number sign tells you digits are coming. Which dots make it? Type the dot numbers together, like 12.',a:['3456'],hint:'It is the four lowest dots in the cell.'},
+   {type:'show',text:'Fifteen',q:'Decode the word. How old was Louis Braille when he invented the system? Answer with a number.',a:['15','FIFTEEN'],hint:'The decoded word is the age.'}],
+  end:'Night writing decoded. Louis Braille was only fifteen, and his six dots are still read all over the world.'}]};
+function renderHunts(k){const host=$('#'+k+'Hunts');host.innerHTML='';
+  HUNTS[k].forEach(h=>{const st=GS[k].hunts[h.id]||{i:0,done:false},c=document.createElement('div');c.className='hunt';
+    c.innerHTML='<div style="min-width:0"><b>'+h.title+'</b><p class="tiny">'+h.intro+'</p><div class="pips">'+h.stages.map((s,i)=>'<i class="'+(st.done||i<st.i?'ok':'')+'"></i>').join('')+'</div></div>';
+    const b=document.createElement('button');b.className='btn'+(st.done?'':' primary');b.textContent=st.done?'Replay':st.i?'Continue':'Start';b.onclick=()=>openHunt(k,h,st.done);c.appendChild(b);host.appendChild(c)})}
+function openHunt(k,h,replay){const host=$('#'+k+'Hunts');let i=replay?0:(GS[k].hunts[h.id]||{i:0}).i;
+  function view(){
+    if(i>=h.stages.length){host.innerHTML='<div class="stage"><div class="big" style="font-size:36px">Hunt complete</div><p style="max-width:46ch;margin:0">'+h.end+'</p><button class="btn primary" id="hBack">Back to hunts</button></div>';$('#hBack').onclick=()=>renderHunts(k);return}
+    const s=h.stages[i];let hinted=false;
+    host.innerHTML='<div class="row" style="justify-content:space-between;margin-bottom:10px"><b>'+h.title+'</b><span class="tiny">Stage '+(i+1)+' of '+h.stages.length+'</span></div><div class="stagebox"><p class="hq">'+s.q+'</p><div class="qshow" id="hDisp"></div>'+
+      '<form class="row" id="hForm"><input type="text" id="hIn" style="flex:1;min-width:140px;width:auto" autocomplete="off" spellcheck="false" aria-label="Your answer" placeholder="'+(s.type==='encode'?'Dots and dashes':'Your answer')+'"><button class="btn primary" type="submit">Check</button><button class="btn" type="button" id="hHint">Hint</button><button class="btn" type="button" id="hBack">All hunts</button></form><div class="fb" id="hFb"></div></div>';
+    const disp=$('#hDisp');
+    if(s.type==='show')showCode(k,s.text,disp);
+    else if(s.type==='mirror')showCode(k,s.text,disp,true);
+    else if(s.type==='listen'){disp.innerHTML='<div class="lamp" id="hLamp"></div><button class="btn primary" type="button" id="hPlay">Play signal</button><span class="tiny">Plays at 12 WPM</span>';
+      $('#hPlay').onclick=()=>playTemp(mEncode(s.text).std,12,{frame:on=>{const l=$('#hLamp');l&&l.classList.toggle('on',on)}})}
+    $('#hBack').onclick=()=>renderHunts(k);
+    $('#hHint').onclick=()=>{hinted=true;$('#hFb').className='fb';$('#hFb').textContent=s.hint};
+    $('#hForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#hIn').value,fb=$('#hFb');if(!v.trim())return;
+      const ok=s.type==='encode'?normCode(v).trim().replace(/\s+/g,' ')===mEncode(s.word).std:s.a.some(a=>normA(a)===normA(v));
+      if(ok){fb.textContent='Correct';fb.className='fb ok';
+        if(!replay){gain(k,hinted?15:30,'Hunt stage');const done=i+1>=h.stages.length;GS[k].hunts[h.id]={i:i+1,done};gSave(k);
+          if(done){setTimeout(()=>{gain(k,100,'Hunt complete');burst();checkBadges(k)},500)}}
+        else if(i+1>=h.stages.length)burst();
+        setTimeout(()=>{i++;view()},800)}
+      else{fb.textContent='Not quite. Try the hint if you are stuck.';fb.className='fb no';const inp=$('#hIn');inp.classList.remove('shake');void inp.offsetWidth;inp.classList.add('shake')}})}
+  view()}
+
+/* build the Quests tab for each mode */
+function questHTML(k){return '<div class="panel prof" id="'+k+'Prof"></div><div class="grid2q"><div class="panel" id="'+k+'Daily"></div><div class="panel" id="'+k+'Blitz"></div></div>'+
+  '<div class="panel"><div class="lab" style="margin-bottom:12px">Hunts</div><div id="'+k+'Hunts"></div></div>'+
+  '<div class="panel"><div class="lab" style="margin-bottom:12px">Badges</div><div class="badges" id="'+k+'Badges"></div></div>'}
+['m','b'].forEach(k=>{$('#'+k+'-quest').innerHTML=questHTML(k);renderProf(k);renderDaily(k);renderBlitz(k);renderHunts(k);
+  document.querySelector('[data-tab="'+k+'-quest"]').addEventListener('click',()=>{renderDaily(k)})});
+
+/* boot */
+const h=location.hash.slice(1);setMode(h==='braille'||h==='morse'?h:store.get('dotcode-mode','morse'),true);
+setTimeout(drawStrip,200);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>drawStrip());
+
+window.Dotcode = {
+  getPayload: () => ({
+    gm: GS.m,
+    gb: GS.b,
+    bestM: T.best,
+    bestB: P.best,
+    updatedAt: Date.now()
+  }),
+  applyPayload: (d) => {
+    if (!d) return;
+    ['m', 'b'].forEach(k => {
+      const remote = d['g' + k];
+      if (!remote) return;
+      GS[k].xp = Math.max(GS[k].xp, remote.xp || 0);
+      GS[k].blitzBest = Math.max(GS[k].blitzBest, remote.blitzBest || 0);
+      Object.assign(GS[k].badges, remote.badges || {});
+      Object.assign(GS[k].hunts, remote.hunts || {});
+      for (const [sk, sv] of Object.entries(remote.stats || {})) {
+        GS[k].stats[sk] = Math.max(GS[k].stats[sk] || 0, sv);
+      }
+      if ((remote.daily?.streak || 0) > GS[k].daily.streak) {
+        GS[k].daily = remote.daily;
+      }
+      store.set('dotcode-g-' + k, JSON.stringify(GS[k]));
+      renderProf(k);
+      renderDaily(k);
+      renderBlitz(k);
+      renderHunts(k);
+    });
+    if ((d.bestM || 0) > T.best) { T.best = d.bestM; store.set('dotcode-best-m', T.best); tStats(); }
+    if ((d.bestB || 0) > P.best) { P.best = d.bestB; store.set('dotcode-best-b', P.best); pStats(); }
+    updateChip();
+  },
+  onSave: null
+};
+})();
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js');
+  }
+</script>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
+  import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
+  import { getFirestore, doc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCym_KWGucxGGKquREpIcVWe6EnSkOtAqU",
+    authDomain: "dotcode-a1e96.firebaseapp.com",
+    projectId: "dotcode-a1e96",
+    storageBucket: "dotcode-a1e96.firebasestorage.app",
+    messagingSenderId: "1048253594908",
+    appId: "1:1048253594908:web:e1716cdcbfde3a7df5ced9"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const syncBtn = document.getElementById('syncBtn');
+  let unsub = null;
+  let saveTimer = null;
+
+  syncBtn.onclick = () => {
+    if (auth.currentUser) signOut(auth);
+    else signInWithPopup(auth, new GoogleAuthProvider());
+  };
+
+  onAuthStateChanged(auth, user => {
+    if (unsub) { unsub(); unsub = null; }
+    if (!user) {
+      syncBtn.textContent = 'Sign in to sync';
+      window.Dotcode.onSave = null;
+      return;
+    }
+    syncBtn.textContent = 'Synced ✓';
+    const ref = doc(db, 'users', user.uid);
+
+    unsub = onSnapshot(ref, snap => {
+      if (snap.exists()) {
+        window.Dotcode.applyPayload(snap.data());
+      } else {
+        setDoc(ref, window.Dotcode.getPayload());
+      }
+    });
+
+    window.Dotcode.onSave = () => {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        setDoc(ref, window.Dotcode.getPayload(), { merge: true });
+      }, 800);
+    };
+  });
+</script>
+</body></html>
